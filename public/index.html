@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>XO Arena — لعبة إكس أو أونلاين وغرف المحادثة</title>
+  <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" style="overflow:hidden; padding:0;">
+          <img src="/icons/icon-192.png" alt="XO Arena" width="40" height="40" style="width:100%; height:100%; object-fit:cover; display:block;" />
+        </div>
+        <div>
+          <h1>XO Arena</h1>
+          <p>إكس أو أونلاين · غرف الأصدقاء · محادثة عالمية</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="chip-btn" style="cursor: default;">
+          <span id="conn-dot" class="status-dot"></span>
+          <span id="conn-text">جاري الاتصال...</span>
+        </span>
+
+        <button id="btn-profile" type="button" class="chip-btn">
+          <span id="hdr-avatar">😀</span>
+          <span id="hdr-name">لاعب</span>
+        </button>
+
+        <button id="btn-theme" type="button" class="icon-btn" title="تغيير المظهر" aria-label="تغيير المظهر">☀️</button>
+        <button id="btn-sound" type="button" class="icon-btn" title="الصوت" aria-label="الصوت">🔊</button>
+      </div>
+    </header>
+
+    <!-- Admin Announcement Banner -->
+    <div id="announcement-bar" class="announcement-bar hidden">
+      <span>📢 <strong id="announcement-text"></strong></span>
+      <button id="btn-dismiss-ann" type="button" class="btn btn-sm">إغلاق</button>
+    </div>
+
+    <!-- Maintenance Warning -->
+    <div id="maintenance-bar" class="error-box hidden">
+      🛠️ التطبيق حالياً في وضع الصيانة المؤقتة من قِبل الإدارة — يمكنك اللعب ضد الجهاز فقط حتى تنتهي الصيانة.
+    </div>
+
+    <!-- Mobile Tabs -->
+    <nav class="mobile-tabs" aria-label="التنقل">
+      <button type="button" data-mtab="play" class="seg-btn active">اللعبة</button>
+      <button type="button" data-mtab="rooms" class="seg-btn">الغرف</button>
+      <button type="button" data-mtab="room-chat" class="seg-btn">
+        دردشة الغرفة
+        <span id="m-unread-room" class="unread-pill hidden">0</span>
+      </button>
+      <button type="button" data-mtab="global-chat" class="seg-btn">
+        عالمية
+        <span id="m-unread-global" class="unread-pill hidden">0</span>
+      </button>
+    </nav>
+
+    <!-- Main Layout -->
+    <main class="layout">
+      <!-- Left: Game + Rooms -->
+      <section id="left-col">
+        <div class="desk-switcher">
+          <div style="display:flex; gap:4px;">
+            <button id="desk-play" type="button" class="seg-btn active">لوحة اللعب</button>
+            <button id="desk-rooms" type="button" class="seg-btn">غرفة الانضمام ودعوة الأصدقاء</button>
+          </div>
+          <span id="desk-room-badge" class="chip-btn hidden" style="cursor:pointer;">
+            <span class="status-dot online"></span>
+            <span dir="ltr" id="desk-room-code">XO-0000</span>
+          </span>
+        </div>
+
+        <!-- Game View -->
+        <div id="view-play" class="card">
+          <div class="game-head">
+            <div class="segmented" role="group" aria-label="وضع اللعب">
+              <button id="mode-ai" type="button" class="seg-btn active">ضد الجهاز</button>
+              <button id="mode-pvp" type="button" class="seg-btn">لاعبين</button>
+              <button id="mode-room" type="button" class="seg-btn">أونلاين (غرفة)</button>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="difficulty" class="select-input" aria-label="مستوى الصعوبة">
+                <option value="easy">سهل</option>
+                <option value="medium" selected>متوسط</option>
+                <option value="hard">مستحيل</option>
+              </select>
+              <button id="btn-copy-quick" type="button" class="btn btn-sm hidden" dir="ltr">XO-0000</button>
+            </div>
+          </div>
+
+          <div id="room-wait-bar" class="banner-bar hidden" style="margin-bottom:12px;">
+            <span id="room-wait-msg">في انتظار انضمام صديقك...</span>
+            <button id="btn-open-rooms-inline" type="button" class="btn btn-sm btn-primary">إدارة الغرفة</button>
+          </div>
+
+          <div class="scoreboard">
+            <div id="card-x" class="score-box">
+              <span id="lbl-x" class="score-label" style="color:var(--x-color);">X أنت</span>
+              <span id="val-x" class="score-num">0</span>
+            </div>
+            <div id="status-box" class="score-box center">
+              <span id="status-text">دورك (X)</span>
+            </div>
+            <div id="card-o" class="score-box">
+              <span id="val-o" class="score-num">0</span>
+              <span id="lbl-o" class="score-label" style="color:var(--o-color);">الجهاز O</span>
+            </div>
+          </div>
+
+          <div class="board-wrap">
+            <div id="board" class="board-grid" role="grid" aria-label="لوحة لعبة إكس أو"></div>
+            <svg id="win-svg" class="win-svg" viewBox="0 0 300 300" aria-hidden="true"></svg>
+          </div>
+
+          <div class="game-foot">
+            <div style="display:flex; gap:10px; align-items:center; font-size:12px; color:var(--muted);">
+              <span>تعادل: <strong id="val-draw" style="color:var(--fg);">0</strong></span>
+              <span id="my-sym-pill" class="hidden">رمزك: <strong id="my-sym-val" style="color:var(--fg);">X</strong></span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-leave-room-game" type="button" class="btn btn-danger btn-sm hidden">مغادرة</button>
+              <button id="btn-reset-scores" type="button" class="btn btn-sm">تصفير النتيجة</button>
+              <button id="btn-new-round" type="button" class="btn btn-primary btn-sm">جولة جديدة</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rooms View -->
+        <div id="view-rooms" class="card hidden">
+          <!-- No room -->
+          <div id="lobby-empty" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="lobby-grid">
+              <div class="subcard">
+                <h3>＋ إنشاء غرفة جديدة</h3>
+                <p>اعمل غرفة خاصة أو عامة وشارك الكود مع أصدقائك.</p>
+                <input id="create-name" type="text" maxlength="26" class="text-input" placeholder="اسم الغرفة (اختياري)" />
+                <label class="checkbox-row">
+                  <input id="create-public" type="checkbox" checked />
+                  عرض الغرفة في قائمة الغرف المفتوحة
+                </label>
+                <button id="btn-create-room" type="button" class="btn btn-primary">إنشاء غرفة الآن</button>
+              </div>
+
+              <div class="subcard">
+                <h3>→ الانضمام بكود الدعوة</h3>
+                <p>اكتب الكود اللي بعتهولك صديقك عشان تبدأوا اللعب.</p>
+                <input id="join-code" type="text" maxlength="10" dir="ltr" class="text-input" placeholder="XO-1234" style="text-align:center; font-family:monospace; letter-spacing:2px;" />
+                <button id="btn-join-room" type="button" class="btn">انضم للغرفة</button>
+              </div>
+            </div>
+
+            <div id="lobby-error" class="error-box hidden"></div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:13px;">الغرف المفتوحة الآن</strong>
+                <span id="public-count" style="font-size:12px; color:var(--muted);">0 غرفة</span>
+              </div>
+              <div id="public-rooms-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Inside a room -->
+          <div id="lobby-active" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+              <div>
+                <h2 id="room-title" style="margin:0; font-size:16px;">غرفة الأصدقاء</h2>
+                <p style="margin:2px 0 0; font-size:12px; color:var(--muted);">شارك الكود أو رابط الدعوة مع صديقك</p>
+              </div>
+              <button id="btn-leave-room-lobby" type="button" class="btn btn-danger btn-sm">مغادرة الغرفة</button>
+            </div>
+
+            <div class="invite-box">
+              <div>
+                <div style="font-size:12px; color:var(--muted);">كود الدعوة</div>
+                <div id="room-code-big" class="invite-code">XO-0000</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-copy-code" type="button" class="btn btn-sm">نسخ الكود</button>
+                <button id="btn-copy-link" type="button" class="btn btn-primary btn-sm">نسخ رابط الدعوة</button>
+                <button id="btn-share-invite" type="button" class="btn btn-sm hidden">مشاركة</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">اللاعبون في الغرفة (<span id="room-pcount">1</span>/2)</div>
+              <div id="room-players-list" class="lobby-grid"></div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; padding-top:8px; border-top:1px solid var(--border);">
+              <button id="btn-go-board" type="button" class="btn btn-primary">الانتقال إلى لوحة اللعب ←</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Chat Hub -->
+      <aside id="right-col" class="card chat-panel hidden">
+        <div class="chat-tabs">
+          <button id="ctab-room" type="button" class="seg-btn">
+            دردشة الغرفة
+            <span id="unread-room" class="unread-pill hidden">0</span>
+          </button>
+          <button id="ctab-global" type="button" class="seg-btn active">
+            المحادثة العالمية
+            <span id="unread-global" class="unread-pill hidden">0</span>
+          </button>
+        </div>
+
+        <div class="chat-meta">
+          <span id="chat-meta-title">غرفة المحادثة العالمية</span>
+          <span id="chat-meta-count">متصل: 0</span>
+        </div>
+
+        <div id="room-chat-empty" class="chat-empty hidden">
+          <div style="font-size:28px;">💬</div>
+          <strong style="color:var(--fg);">دردشة الغرفة الخاصة</strong>
+          <p style="margin:0; font-size:12px; max-width:250px;">أنشئ غرفة أو انضم لغرفة صديقك للتحدث مباشرة أثناء المباراة.</p>
+          <button id="btn-empty-rooms" type="button" class="btn btn-primary btn-sm">فتح الغرف</button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div id="quick-bar" class="quick-bar">
+          <button type="button" class="quick-chip">سلام! 👋</button>
+          <button type="button" class="quick-chip">حلوة! 🔥</button>
+          <button type="button" class="quick-chip">يلا تاني؟</button>
+          <button type="button" class="quick-chip">كفو 👏</button>
+          <button type="button" class="quick-chip">😂💔</button>
+        </div>
+
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" maxlength="240" class="text-input" placeholder="اكتب رسالتك..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary btn-sm">إرسال</button>
+        </form>
+      </aside>
+    </main>
+
+    <footer class="footer-links">
+      <a href="/privacy-policy" target="_blank">سياسة الخصوصية</a>
+      ·
+      <a href="/admin" target="_blank">لوحة تحكم الإدارة</a>
+      ·
+      <button id="btn-show-rules" type="button" class="msg-action" style="color:var(--x-color); text-decoration:none;">قواعد المجتمع</button>
+      ·
+      <button id="btn-server-cfg" type="button" class="msg-action" style="color:var(--muted); text-decoration:none;">إعداد الخادم</button>
+    </footer>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>ملف اللاعب</h2>
+        <button id="btn-close-profile" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="profile-name" style="font-size:12px; color:var(--muted);">الاسم المستعار</label>
+        <input id="profile-name" type="text" maxlength="20" class="text-input" />
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <span style="font-size:12px; color:var(--muted);">الرمز</span>
+        <div id="avatar-grid" class="avatar-grid"></div>
+      </div>
+      <button id="btn-save-profile" type="button" class="btn btn-primary">حفظ</button>
+    </div>
+  </div>
+
+  <!-- Community Guidelines Modal (Google Play UGC compliance) -->
+  <div id="rules-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>قواعد المحادثة الآمنة</h2>
+      </div>
+      <p style="margin:0; font-size:13px; color:var(--muted); line-height:1.7;">
+        باستخدامك غرفة المحادثة العالمية أو غرف الأصدقاء، فإنك توافق على عدم نشر أي محتوى مسيء أو تحرش أو إعلانات مزعجة. يمكنك <strong>الإبلاغ</strong> عن أي رسالة مخالفة أو <strong>حظر</strong> أي مستخدم مباشرة، وتقوم الإدارة بمراجعة البلاغات وحذف المحتوى المخالف.
+      </p>
+      <button id="btn-accept-rules" type="button" class="btn btn-primary">موافق، ابدأ اللعب</button>
+    </div>
+  </div>
+
+  <!-- Server URL Modal (useful when packaged with Capacitor for Android) -->
+  <div id="server-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>رابط خادم الأونلاين</h2>
+        <button id="btn-close-server" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <p style="margin:0; font-size:12px; color:var(--muted);">اتركه فارغاً لاستخدام نفس الخادم الحالي، أو ضع رابط الخادم المنشور (مثل https://your-app.onrender.com) لتطبيق الأندرويد.</p>
+      <input id="server-url-input" type="url" dir="ltr" class="text-input" placeholder="https://your-app.onrender.com" />
+      <button id="btn-save-server" type="button" class="btn btn-primary">حفظ وإعادة الاتصال</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

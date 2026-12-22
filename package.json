@@ -1,0 +1,28 @@
+{
+  "name": "xo-arena-multiplayer",
+  "version": "1.0.0",
+  "description": "XO Arena - Realtime Multiplayer Tic-Tac-Toe with Rooms, Global Chat, Admin Panel, and Capacitor Android packaging",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "cap:init": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.1",
+    "@capacitor/cli": "^7.0.1",
+    "@capacitor/core": "^7.0.1",
+    "socket.io-client": "^4.8.1"
+  }
+}

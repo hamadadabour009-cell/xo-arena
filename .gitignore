@@ -1,0 +1,15 @@
+node_modules/
+.env
+data/
+android/app/build/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+*.aab
+*.apk
+.DS_Store
+
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

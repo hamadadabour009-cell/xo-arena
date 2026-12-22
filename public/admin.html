@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم XO Arena — الإدارة</title>
+  <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat-card { padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); }
+    .stat-card .num { font-size: 24px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .admin-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) { .admin-grid { grid-template-columns: 1fr 1fr; } }
+    .list-box { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .row-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .login-wrap { max-width: 380px; margin: 72px auto; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .section-head h2 { margin: 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login View -->
+    <div id="login-view" class="card login-wrap">
+      <div style="text-align:center; margin-bottom:16px;">
+        <img src="/icons/icon-192.png" alt="XO Arena" width="60" height="60" style="border-radius:14px; margin-bottom:10px; border:1px solid var(--border);" />
+        <h1 style="margin:0; font-size:20px;">لوحة تحكم XO Arena</h1>
+        <p style="margin:4px 0 0; font-size:12px; color:var(--muted);">أدخل كلمة مرور الإدارة (ADMIN_PASSWORD)</p>
+      </div>
+      <form id="login-form" style="display:flex; flex-direction:column; gap:10px;">
+        <input id="admin-pass" type="password" class="text-input" placeholder="كلمة المرور" required />
+        <div id="login-err" class="error-box hidden"></div>
+        <button type="submit" class="btn btn-primary">دخول إلى لوحة التحكم</button>
+      </form>
+      <div class="footer-links" style="margin-top:14px;"><a href="/">← العودة إلى اللعبة</a></div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dash-view" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo" style="overflow:hidden; padding:0;">
+            <img src="/icons/icon-192.png" alt="XO Arena" width="40" height="40" style="width:100%; height:100%; object-fit:cover; display:block;" />
+          </div>
+          <div>
+            <h1>لوحة تحكم XO Arena</h1>
+            <p>إدارة اللاعبين · الغرف · المحادثة العالمية · البلاغات</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="db-badge" class="chip-btn" style="cursor:default;">DB: —</span>
+          <a href="/" class="chip-btn" style="text-decoration:none;">اللعبة</a>
+          <button id="btn-refresh" type="button" class="chip-btn">تحديث</button>
+          <button id="btn-logout" type="button" class="btn btn-danger btn-sm">خروج</button>
+        </div>
+      </header>
+
+      <!-- Stats -->
+      <section class="stats-grid">
+        <div class="stat-card"><div class="lbl">متصل الآن</div><div id="st-online" class="num">0</div></div>
+        <div class="stat-card"><div class="lbl">الغرف النشطة</div><div id="st-rooms" class="num">0</div></div>
+        <div class="stat-card"><div class="lbl">بلاغات مفتوحة</div><div id="st-reports" class="num" style="color:var(--warning);">0</div></div>
+        <div class="stat-card"><div class="lbl">إجمالي المباريات</div><div id="st-matches" class="num">0</div></div>
+        <div class="stat-card"><div class="lbl">إجمالي الرسائل</div><div id="st-msgs" class="num">0</div></div>
+      </section>
+
+      <!-- Controls: Announcement & Maintenance -->
+      <section class="admin-grid">
+        <div class="card">
+          <div class="section-head"><h2>📢 إرسال إعلان عام لكل اللاعبين</h2></div>
+          <form id="ann-form" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="ann-input" type="text" maxlength="240" class="text-input" style="flex:1; min-width:200px;" placeholder="اكتب إعلاناً (اتركه فارغاً لإخفائه)" />
+            <button type="submit" class="btn btn-primary btn-sm">نشر</button>
+          </form>
+        </div>
+
+        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0; font-size:15px;">🛠️ وضع الصيانة</h2>
+            <p style="margin:4px 0 0; font-size:12px; color:var(--muted);">يوقف إنشاء الغرف والمحادثة العالمية مؤقتاً عند التحديثات.</p>
+          </div>
+          <button id="btn-maint" type="button" class="btn">تفعيل الصيانة</button>
+        </div>
+      </section>
+
+      <!-- Online Users & Active Rooms -->
+      <section class="admin-grid">
+        <div class="card">
+          <div class="section-head">
+            <h2>اللاعبون المتصلون</h2>
+            <span id="cnt-users" style="font-size:12px; color:var(--muted);">0</span>
+          </div>
+          <div id="users-list" class="list-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>الغرف النشطة</h2>
+            <span id="cnt-rooms" style="font-size:12px; color:var(--muted);">0</span>
+          </div>
+          <div id="rooms-list" class="list-box"></div>
+        </div>
+      </section>
+
+      <!-- Reports Queue -->
+      <section class="card">
+        <div class="section-head">
+          <h2>🚨 بلاغات الرسائل (مراجعة المحتوى)</h2>
+          <span id="cnt-reports" style="font-size:12px; color:var(--muted);">0</span>
+        </div>
+        <div id="reports-list" class="list-box"></div>
+      </section>
+
+      <!-- Global Chat Moderation & Bans -->
+      <section class="admin-grid">
+        <div class="card">
+          <div class="section-head">
+            <h2>إدارة المحادثة العالمية</h2>
+            <button id="btn-clear-chat" type="button" class="btn btn-danger btn-sm">مسح المحادثة</button>
+          </div>
+          <div id="chat-mod-list" class="list-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>المستخدمون المحظورون</h2>
+            <span id="cnt-bans" style="font-size:12px; color:var(--muted);">0</span>
+          </div>
+          <div id="bans-list" class="list-box"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const TOKEN_KEY = 'xo_admin_token';
+    let token = sessionStorage.getItem(TOKEN_KEY) || '';
+    let maintenanceMode = false;
+    let pollTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(opts.headers || {})
+        }
+      });
+      if (res.status === 401 && path !== '/api/admin/login') {
+        logout();
+        throw new Error('انتهت الجلسة');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'حدث خطأ');
+      return data;
+    }
+
+    function showDash() {
+      $('login-view').classList.add('hidden');
+      $('dash-view').classList.remove('hidden');
+      loadOverview();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadOverview, 5000);
+    }
+
+    function logout() {
+      if (token) {
+        fetch('/api/admin/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+      token = '';
+      sessionStorage.removeItem(TOKEN_KEY);
+      if (pollTimer) clearInterval(pollTimer);
+      $('dash-view').classList.add('hidden');
+      $('login-view').classList.remove('hidden');
+    }
+
+    async function loadOverview() {
+      try {
+        const d = await api('/api/admin/overview');
+        if ($('db-badge')) {
+          $('db-badge').textContent = d.dbDriver === 'postgres' ? 'DB: PostgreSQL' : 'DB: SQLite';
+        }
+        $('st-online').textContent = d.stats.onlineCount;
+        $('st-rooms').textContent = d.stats.activeRoomsCount;
+        $('st-reports').textContent = d.stats.openReportsCount;
+        $('st-matches').textContent = d.stats.totalMatches;
+        $('st-msgs').textContent = d.stats.totalMessages;
+
+        $('ann-input').value = d.announcement || '';
+        maintenanceMode = Boolean(d.maintenanceMode);
+        $('btn-maint').textContent = maintenanceMode ? 'إيقاف الصيانة (مفعل الآن)' : 'تفعيل الصيانة';
+        $('btn-maint').className = maintenanceMode ? 'btn btn-danger' : 'btn';
+
+        // Users
+        $('cnt-users').textContent = d.users.length;
+        $('users-list').innerHTML = d.users.length
+          ? d.users.map((u) => `
+            <div class="row-item">
+              <div>
+                <strong>${esc(u.avatar)} ${esc(u.name)}</strong>
+                <div style="color:var(--muted);">${u.roomCode ? `غرفة: ${esc(u.roomCode)}` : 'في الردهة'} · <span dir="ltr">${esc(u.userId.slice(0, 12))}</span></div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm" data-kick="${esc(u.userId)}">إخراج</button>
+                <button class="btn btn-danger btn-sm" data-ban="${esc(u.userId)}" data-bname="${esc(u.name)}">حظر</button>
+              </div>
+            </div>
+          `).join('')
+          : '<div style="color:var(--muted); font-size:12px;">لا يوجد لاعبون متصلون حالياً.</div>';
+
+        // Rooms
+        $('cnt-rooms').textContent = d.activeRooms.length;
+        $('rooms-list').innerHTML = d.activeRooms.length
+          ? d.activeRooms.map((r) => `
+            <div class="row-item">
+              <div>
+                <strong>${esc(r.name)}</strong> (<span dir="ltr">${esc(r.code)}</span>)
+                <div style="color:var(--muted);">${r.playerCount}/2 لاعبين · ${esc(r.players.join(' ضد '))}</div>
+              </div>
+              <button class="btn btn-danger btn-sm" data-close-room="${esc(r.code)}">إغلاق</button>
+            </div>
+          `).join('')
+          : '<div style="color:var(--muted); font-size:12px;">لا توجد غرف نشطة حالياً.</div>';
+
+        // Reports
+        $('cnt-reports').textContent = d.reports.length;
+        $('reports-list').innerHTML = d.reports.length
+          ? d.reports.map((rep) => `
+            <div class="row-item">
+              <div style="max-width:70%;">
+                <strong>${esc(rep.reportedUserName)}</strong> — <span style="color:${rep.status === 'open' ? 'var(--warning)' : 'var(--success)'};">${rep.status === 'open' ? 'مفتوح' : 'تمت المراجعة'}</span>
+                <div style="margin:2px 0;">"${esc(rep.messageText)}"</div>
+                <div style="color:var(--muted);">بلاغ من: ${esc(rep.reporterName)} · السبب: ${esc(rep.reason)}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-sm" data-del-msg="${esc(rep.messageId)}">حذف الرسالة</button>
+                <button class="btn btn-danger btn-sm" data-ban="${esc(rep.reportedUserId)}" data-bname="${esc(rep.reportedUserName)}">حظر</button>
+                ${rep.status === 'open' ? `<button class="btn btn-primary btn-sm" data-resolve="${esc(rep.id)}">تم</button>` : ''}
+              </div>
+            </div>
+          `).join('')
+          : '<div style="color:var(--muted); font-size:12px;">لا توجد بلاغات حالياً.</div>';
+
+        // Global chat moderation
+        $('chat-mod-list').innerHTML = d.globalMessages.length
+          ? d.globalMessages.slice().reverse().map((m) => `
+            <div class="row-item">
+              <div style="max-width:76%;">
+                <strong>${m.type === 'system' ? 'النظام' : esc(m.senderName)}</strong>
+                <div>${esc(m.text)}</div>
+              </div>
+              <button class="btn btn-danger btn-sm" data-del-msg="${esc(m.id)}">حذف</button>
+            </div>
+          `).join('')
+          : '<div style="color:var(--muted); font-size:12px;">المحادثة فارغة.</div>';
+
+        // Bans
+        $('cnt-bans').textContent = d.bannedUsers.length;
+        $('bans-list').innerHTML = d.bannedUsers.length
+          ? d.bannedUsers.map((b) => `
+            <div class="row-item">
+              <div>
+                <strong>${esc(b.name)}</strong>
+                <div style="color:var(--muted);">${esc(b.reason)} · <span dir="ltr">${esc(b.id.slice(0, 12))}</span></div>
+              </div>
+              <button class="btn btn-sm" data-unban="${esc(b.id)}">فك الحظر</button>
+            </div>
+          `).join('')
+          : '<div style="color:var(--muted); font-size:12px;">لا يوجد محظورون.</div>';
+
+        bindRowActions();
+      } catch (err) {
+        if (token) toast(err.message);
+      }
+    }
+
+    function bindRowActions() {
+      document.querySelectorAll('[data-kick]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/users/${encodeURIComponent(b.dataset.kick)}/kick`, { method: 'POST', body: '{}' });
+          toast('تم إخراج اللاعب');
+          loadOverview();
+        };
+      });
+      document.querySelectorAll('[data-ban]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/users/${encodeURIComponent(b.dataset.ban)}/ban`, {
+            method: 'POST',
+            body: JSON.stringify({ name: b.dataset.bname, reason: 'مخالفة قواعد الدردشة' })
+          });
+          toast('تم حظر اللاعب');
+          loadOverview();
+        };
+      });
+      document.querySelectorAll('[data-unban]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/bans/${encodeURIComponent(b.dataset.unban)}`, { method: 'DELETE' });
+          toast('تم فك الحظر');
+          loadOverview();
+        };
+      });
+      document.querySelectorAll('[data-close-room]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/rooms/${encodeURIComponent(b.dataset.closeRoom)}`, { method: 'DELETE' });
+          toast('تم إغلاق الغرفة');
+          loadOverview();
+        };
+      });
+      document.querySelectorAll('[data-del-msg]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/messages/${encodeURIComponent(b.dataset.delMsg)}`, { method: 'DELETE' });
+          toast('تم حذف الرسالة');
+          loadOverview();
+        };
+      });
+      document.querySelectorAll('[data-resolve]').forEach((b) => {
+        b.onclick = async () => {
+          await api(`/api/admin/reports/${encodeURIComponent(b.dataset.resolve)}/resolve`, { method: 'POST' });
+          toast('تمت مراجعة البلاغ');
+          loadOverview();
+        };
+      });
+    }
+
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('login-err').classList.add('hidden');
+      try {
+        const res = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ password: $('admin-pass').value })
+        });
+        token = res.token;
+        sessionStorage.setItem(TOKEN_KEY, token);
+        $('admin-pass').value = '';
+        showDash();
+      } catch (err) {
+        $('login-err').textContent = err.message;
+        $('login-err').classList.remove('hidden');
+      }
+    });
+
+    $('btn-logout').addEventListener('click', logout);
+    $('btn-refresh').addEventListener('click', loadOverview);
+
+    $('ann-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await api('/api/admin/announcement', {
+        method: 'POST',
+        body: JSON.stringify({ text: $('ann-input').value })
+      });
+      toast('تم تحديث الإعلان');
+      loadOverview();
+    });
+
+    $('btn-maint').addEventListener('click', async () => {
+      await api('/api/admin/maintenance', {
+        method: 'POST',
+        body: JSON.stringify({ enabled: !maintenanceMode })
+      });
+      toast(!maintenanceMode ? 'تم تفعيل وضع الصيانة' : 'تم إيقاف وضع الصيانة');
+      loadOverview();
+    });
+
+    $('btn-clear-chat').addEventListener('click', async () => {
+      if (!confirm('هل تريد مسح سجل المحادثة العالمية بالكامل؟')) return;
+      await api('/api/admin/messages/clear', { method: 'POST' });
+      toast('تم مسح المحادثة');
+      loadOverview();
+    });
+
+    if (token) showDash();
+  </script>
+</body>
+</html>

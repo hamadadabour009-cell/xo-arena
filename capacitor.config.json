@@ -1,0 +1,12 @@
+{
+  "appId": "com.xoarena.game",
+  "appName": "XO Arena",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
